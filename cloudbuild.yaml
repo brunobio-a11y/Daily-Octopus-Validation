@@ -1,0 +1,34 @@
+steps:
+  - id: Build image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - us-east1-docker.pkg.dev/petlove-level3/petlovelevel3cicd/prod/refresh-connected-sheets:release-${COMMIT_SHA}
+      - .
+
+  - id: Push image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - us-east1-docker.pkg.dev/petlove-level3/petlovelevel3cicd/prod/refresh-connected-sheets:release-${COMMIT_SHA}
+
+  - id: Deploy Cloud Run Job
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - deploy
+      - refresh-connected-sheets
+      - --image=us-east1-docker.pkg.dev/petlove-level3/petlovelevel3cicd/prod/refresh-connected-sheets:release-${COMMIT_SHA}
+      - --region=us-east1
+      - --project=petlove-level3
+      - --service-account=sa-analise-substituicao-sku@petlove-level3.iam.gserviceaccount.com
+      - --set-env-vars=SHEET_ID=${_SHEET_ID}
+
+images:
+  - us-east1-docker.pkg.dev/petlove-level3/petlovelevel3cicd/prod/refresh-connected-sheets:release-${COMMIT_SHA}
+
+options:
+  logging: CLOUD_LOGGING_ONLY

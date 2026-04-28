@@ -1,25 +1,20 @@
 import os
-import requests
-from flask import Flask, request, abort
+import google.auth
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
 
-app = Flask(__name__)
+SHEET_ID = os.environ['SHEET_ID']
 
-APPS_SCRIPT_URL = os.environ['APPS_SCRIPT_URL']
-APPS_SCRIPT_TOKEN = os.environ['APPS_SCRIPT_TOKEN']
-WEBHOOK_SECRET = os.environ['WEBHOOK_SECRET']
+credentials, _ = google.auth.default(scopes=[
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/bigquery',
+])
+credentials.refresh(Request())
 
+sheets = build('sheets', 'v4', credentials=credentials)
+response = sheets.spreadsheets().batchUpdate(
+    spreadsheetId=SHEET_ID,
+    body={'requests': [{'refreshDataSource': {'isAll': True}}]},
+).execute()
 
-@app.route('/refresh', methods=['POST'])
-def refresh():
-    if request.headers.get('X-Secret') != WEBHOOK_SECRET:
-        abort(401)
-
-    response = requests.get(APPS_SCRIPT_URL, params={'token': APPS_SCRIPT_TOKEN})
-    response.raise_for_status()
-
-    return {'status': 'ok', 'message': response.text}, 200
-
-
-if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 8080))
-    app.run(host='0.0.0.0', port=port)
+print("Refresh disparado com sucesso.")
