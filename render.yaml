@@ -1,0 +1,12 @@
+services:
+  - type: cron
+    name: refresh-connected-sheets
+    runtime: python
+    schedule: "0 10 * * *"  # Todo dia às 10h UTC (7h BRT) — ajuste conforme necessário
+    buildCommand: pip install -r requirements.txt
+    startCommand: python refresh_sheets.py
+    envVars:
+      - key: APPS_SCRIPT_URL
+        sync: false
+      - key: APPS_SCRIPT_TOKEN
+        sync: false
